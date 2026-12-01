@@ -185,17 +185,43 @@ export default function App() {
     if (s && !s.moved && e.type === 'pointerup') gameRef.current?.press();
   };
 
-  const padDown = (dir) => (e) => {
+  // Pizza pad: the whole circle is one touch zone; direction comes from the
+  // angle between the thumb and the centre, so you can roll your thumb around it.
+  const padRef = useRef(null);
+  const padPointer = useRef(null);
+  const padDir = (e) => {
+    const r = padRef.current.getBoundingClientRect();
+    const x = e.clientX - (r.left + r.width / 2);
+    const y = e.clientY - (r.top + r.height / 2);
+    if (Math.hypot(x, y) < r.width * 0.1) return null; // pepperoni centre = dead zone
+    return Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up';
+  };
+  const padApply = (e) => {
+    const d = padDir(e);
+    if (d) steer(d);
+    setActive(d);
+  };
+  const padDown = (e) => {
     e.preventDefault();
     e.stopPropagation();
     wake();
+    padPointer.current = e.pointerId;
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      /* ignore */
+    }
     const g = gameRef.current;
     if (g && (g.state === 'title' || g.state === 'gameover')) g.press();
-    steer(dir);
-    setActive(dir);
+    padApply(e);
+  };
+  const padMove = (e) => {
+    e.stopPropagation();
+    if (padPointer.current === e.pointerId) padApply(e);
   };
   const padUp = (e) => {
     e.stopPropagation();
+    if (padPointer.current === e.pointerId) padPointer.current = null;
     setActive(null);
   };
   const btn = (fn) => (e) => {
@@ -221,28 +247,48 @@ export default function App() {
       <div className="controls">
         <div className="buttons">
           <button className="pill" onPointerDown={btn(togglePause)} aria-label="Pause">
-            {paused ? 'RESUME' : 'PAUSE'}
+            {paused ? 'PLAY' : 'PAUSE'}
           </button>
           <button className="pill" onPointerDown={btn(toggleMute)} aria-label="Sound">
-            {muted ? 'SOUND OFF' : 'SOUND ON'}
+            SOUND
+            <br />
+            {muted ? 'OFF' : 'ON'}
           </button>
         </div>
         {touch ? (
-          <div className="dpad">
-            {['up', 'left', 'right', 'down'].map((d) => (
-              <button
-                key={d}
-                className={`pad ${d} ${active === d ? 'on' : ''}`}
-                onPointerDown={padDown(d)}
-                onPointerUp={padUp}
-                onPointerCancel={padUp}
-                onPointerLeave={padUp}
-                aria-label={d}
-              >
-                <span className="arrow" />
-              </button>
-            ))}
-            <div className="pad-center" />
+          <div
+            className="pizzapad"
+            ref={padRef}
+            onPointerDown={padDown}
+            onPointerMove={padMove}
+            onPointerUp={padUp}
+            onPointerCancel={padUp}
+          >
+            <svg viewBox="0 0 200 200" aria-hidden="true">
+              <circle cx="100" cy="100" r="99" fill="#9a4f12" />
+              <circle cx="100" cy="100" r="93" fill="#e08a2c" />
+              {[
+                ['up', 'M100 100 L39 39 A86 86 0 0 1 161 39 Z'],
+                ['right', 'M100 100 L161 39 A86 86 0 0 1 161 161 Z'],
+                ['down', 'M100 100 L161 161 A86 86 0 0 1 39 161 Z'],
+                ['left', 'M100 100 L39 161 A86 86 0 0 1 39 39 Z'],
+              ].map(([d, path]) => (
+                <path key={d} d={path} fill={active === d ? '#fff3a8' : '#ffd23c'} stroke="#9a4f12" strokeWidth="3" />
+              ))}
+              <g fill="#f0a81c">
+                <rect x="70" y="62" width="4" height="4" />
+                <rect x="128" y="70" width="4" height="4" />
+                <rect x="136" y="128" width="4" height="4" />
+                <rect x="62" y="132" width="4" height="4" />
+              </g>
+              <circle cx="100" cy="100" r="18" fill="#d42a1e" stroke="#8e140e" strokeWidth="3" />
+              <g fill="#d42a1e" stroke="#8e140e" strokeWidth="2" strokeLinejoin="round">
+                <polygon points="100,28 82,54 118,54" />
+                <polygon points="172,100 146,82 146,118" />
+                <polygon points="100,172 82,146 118,146" />
+                <polygon points="28,100 54,82 54,118" />
+              </g>
+            </svg>
           </div>
         ) : (
           <p className="hint">ARROWS / WASD TO MOVE · ENTER TO START · P PAUSE · M MUTE</p>

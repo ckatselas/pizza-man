@@ -64,13 +64,13 @@ canvas {
 }
 .pill {
   font-family: inherit;
-  font-size: 9px;
+  font-size: 11px;
   color: #ffb0d0;
   background: #000;
   border: 2px solid #2a4cff;
   border-radius: 0;
-  padding: 8px 10px;
-  min-width: 96px;
+  padding: 14px 16px;
+  min-width: 120px;
   box-shadow: 3px 3px 0 #10205a;
   touch-action: none;
 }
@@ -86,57 +86,40 @@ canvas {
   line-height: 1.8;
 }
 
-/* D-pad */
-.dpad {
-  --s: clamp(54px, 17vw, 74px);
+/* Pizza pad */
+.touch .controls {
+  --d: clamp(190px, min(66vw, 34dvh), 270px);
   position: relative;
-  width: calc(var(--s) * 3);
-  height: calc(var(--s) * 3);
-  display: grid;
-  grid-template-columns: repeat(3, var(--s));
-  grid-template-rows: repeat(3, var(--s));
+  padding: 6px 0 10px;
 }
-.pad {
-  appearance: none;
-  border: 3px solid #2a4cff;
-  background: #0a0f2e;
-  border-radius: 6px;
-  padding: 0;
-  margin: 0;
-  position: relative;
+.pizzapad {
+  width: var(--d);
+  height: var(--d);
+  border-radius: 50%;
   touch-action: none;
-  box-shadow: inset 0 -5px 0 #050820;
 }
-.pad.on {
-  background: #2a4cff;
-  box-shadow: inset 0 3px 0 #10205a;
+.pizzapad svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
 }
-.pad.up { grid-area: 1 / 2; }
-.pad.left { grid-area: 2 / 1; }
-.pad.right { grid-area: 2 / 3; }
-.pad.down { grid-area: 3 / 2; }
-.pad-center {
-  grid-area: 2 / 2;
-  background: #0a0f2e;
-  border-top: 3px solid #0a0f2e;
-  margin: -3px;
-}
-.arrow {
+.touch .buttons {
   position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 0;
-  height: 0;
-  border: 11px solid transparent;
-  border-bottom: 15px solid #ffd23c;
-  border-top: 0;
-  transform: translate(-50%, -60%);
+  inset: 6px 8px auto 8px;
+  justify-content: space-between;
+  pointer-events: none;
 }
-.pad.down .arrow { transform: translate(-50%, -40%) rotate(180deg); }
-.pad.left .arrow { transform: translate(-60%, -50%) rotate(-90deg); }
-.pad.right .arrow { transform: translate(-40%, -50%) rotate(90deg); }
-.pad.on .arrow { border-bottom-color: #fff; }
-
+.touch .pill {
+  pointer-events: auto;
+  width: clamp(58px, calc((100vw - var(--d, 257px)) / 2 - 14px), 84px);
+  min-width: 0;
+  height: 64px;
+  padding: 0;
+  font-size: 10px;
+  line-height: 1.7;
+  border-width: 3px;
+}
 /* landscape phones: controls beside the maze */
 @media (orientation: landscape) and (pointer: coarse) {
   .app { flex-direction: row; }
@@ -144,5 +127,7 @@ canvas {
     justify-content: center;
     padding: 8px 16px;
   }
-  .dpad { --s: clamp(48px, 13vh, 70px); }
+  .touch .controls { --d: clamp(160px, 58vh, 260px); justify-content: center; padding: 8px 16px; }
+  .touch .pill { width: 84px; }
+  .touch .buttons { position: static; justify-content: center; }
 }
