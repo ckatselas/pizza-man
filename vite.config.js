@@ -6,5 +6,9 @@ import { viteSingleFile } from 'vite-plugin-singlefile';
 export default defineConfig(({ mode }) => ({
   base: mode === 'single' ? './' : '/pizza-man/',
   plugins: [react(), ...(mode === 'single' ? [viteSingleFile()] : [])],
-  build: mode === 'single' ? { assetsInlineLimit: 100000000 } : {},
+  build: {
+    // Vite 8 defaults to Safari 16.4+; keep supporting older iPhones as before
+    target: ['es2020', 'edge88', 'firefox78', 'chrome87', 'safari14'],
+    ...(mode === 'single' ? { assetsInlineLimit: 100000000 } : {}),
+  },
 }));
