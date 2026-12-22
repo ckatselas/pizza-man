@@ -2,10 +2,34 @@
 
 const midi = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
+// Half a second of 8-bit silence as a WAV, for the keep-alive element below.
+function silentWavUrl() {
+  const rate = 8000;
+  const n = rate / 2;
+  const buf = new ArrayBuffer(44 + n);
+  const v = new DataView(buf);
+  const str = (o, t) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  str(0, 'RIFF');
+  v.setUint32(4, 36 + n, true);
+  str(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true);
+  v.setUint32(28, rate, true);
+  v.setUint16(32, 1, true);
+  v.setUint16(34, 8, true);
+  str(36, 'data');
+  v.setUint32(40, n, true);
+  new Uint8Array(buf, 44).fill(128);
+  return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+}
+
 export class Synth {
   constructor() {
     this.ctx = null;
     this.master = null;
+    this.keepAlive = null;
     this.muted = false;
     this.chompFlip = false;
     this.loop = null;
@@ -17,6 +41,24 @@ export class Synth {
     }
   }
 
+  // iOS mutes plain Web Audio when the phone is on silent. A looping silent
+  // <audio> element makes it treat the game as media, which still plays.
+  playThroughSilentSwitch() {
+    try {
+      if (!this.keepAlive) {
+        const el = document.createElement('audio');
+        el.setAttribute('playsinline', '');
+        el.setAttribute('x-webkit-airplay', 'deny');
+        el.loop = true;
+        el.src = silentWavUrl();
+        this.keepAlive = el;
+      }
+      if (this.keepAlive.paused) this.keepAlive.play().catch(() => {});
+    } catch {
+      /* not supported */
+    }
+  }
+
   // Must be called from a user gesture (iOS requirement).
   unlock() {
     try {
@@ -25,6 +67,7 @@ export class Synth {
     } catch {
       /* not supported */
     }
+    if (!this.muted) this.playThroughSilentSwitch();
     if (!this.ctx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -43,11 +86,14 @@ export class Synth {
   }
 
   suspend() {
+    this.keepAlive?.pause();
     if (this.ctx && this.ctx.state === 'running') this.ctx.suspend().catch(() => {});
   }
 
   setMuted(m) {
     this.muted = m;
+    if (m) this.keepAlive?.pause();
+    else this.playThroughSilentSwitch();
     try {
       localStorage.setItem('pizzaman-muted', m ? '1' : '0');
     } catch {

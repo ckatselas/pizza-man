@@ -128,6 +128,14 @@ export default function App() {
     audioRef.current?.unlock();
   }, []);
 
+  // iOS only allows audio to start when a finger lifts, not when it lands, so
+  // unlock on these too (capture phase: the controls stop propagation).
+  useEffect(() => {
+    const events = ['touchend', 'click'];
+    events.forEach((n) => window.addEventListener(n, wake, true));
+    return () => events.forEach((n) => window.removeEventListener(n, wake, true));
+  }, [wake]);
+
   const togglePause = useCallback(() => {
     const g = gameRef.current;
     if (!g) return;
